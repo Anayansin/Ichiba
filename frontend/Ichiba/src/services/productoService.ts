@@ -2,6 +2,9 @@ import api from "./api";
 
 export type Producto = {
   _id: string;
+  // Solo en "mis productos": en_proceso = vendido y en entrega,
+  // vendido = entregado y con el pago liberado.
+  estadoVenta?: "en_proceso" | "vendido" | null;
   nombre: string;
   precio: number;
   imagenes: string[];

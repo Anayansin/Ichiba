@@ -33,6 +33,51 @@ const ESTADOS_FILA_EN_CURSO: ("activa" | "esperando_confirmacion")[] = [
   "esperando_confirmacion",
 ];
 
+// Ventas que mantienen el producto apartado (en proceso) o ya cerradas con
+// el pago liberado al vendedor (vendido). Ninguno de los dos se puede
+// editar, activar ni eliminar.
+const VENTAS_EN_PROCESO = [
+  "pendiente_comprobante",
+  "pendiente_confirmacion",
+  "en_entrega",
+];
+const VENTAS_CERRADAS = ["completada"];
+
+type EstadoVentaProducto = "en_proceso" | "vendido";
+
+async function estadoVentaDeProductos(
+  productoIds: string[],
+): Promise<Map<string, EstadoVentaProducto>> {
+  const estados = new Map<string, EstadoVentaProducto>();
+  if (!productoIds.length) return estados;
+
+  const ventas = await clientePrisma.venta.findMany({
+    where: {
+      productoId: { in: productoIds },
+      estado: { in: [...VENTAS_EN_PROCESO, ...VENTAS_CERRADAS] },
+    },
+    select: { productoId: true, estado: true },
+  });
+
+  for (const venta of ventas) {
+    const id = String(venta.productoId);
+    const estado: EstadoVentaProducto = VENTAS_CERRADAS.includes(
+      String(venta.estado),
+    )
+      ? "vendido"
+      : "en_proceso";
+    if (estados.get(id) !== "vendido") estados.set(id, estado);
+  }
+  return estados;
+}
+
+const MENSAJE_PRODUCTO_VENDIDO =
+  "Este producto ya se vendió: no se puede editar, activar ni eliminar.";
+
+async function productoVendido(productoId: string): Promise<boolean> {
+  return (await estadoVentaDeProductos([productoId])).has(productoId);
+}
+
 const PRODUCTOS_POR_PAGINA_DEFECTO = 12;
 const PRODUCTOS_POR_PAGINA_MAXIMO = 50;
 
@@ -109,6 +154,10 @@ export async function actualizarProducto(
         message:
           "No puedes editar este producto porque pertenece a otro vendedor",
       });
+    }
+
+    if (await productoVendido(String(producto._id))) {
+      return res.status(400).json({ message: MENSAJE_PRODUCTO_VENDIDO });
     }
 
     const filaEnPostgres = await clientePrisma.cola.findFirst({
@@ -257,7 +306,15 @@ export async function getProductoPorId(req: Request, res: Response) {
 export async function getMisProductos(req: RequestConUsuario, res: Response) {
   try {
     const productos = await Producto.find({ vendedorId: req.usuarioId });
-    res.json(productos);
+    const estados = await estadoVentaDeProductos(
+      productos.map((producto) => String(producto._id)),
+    );
+    res.json(
+      productos.map((producto) => ({
+        ...producto.toObject(),
+        estadoVenta: estados.get(String(producto._id)) ?? null,
+      })),
+    );
   } catch (error) {
     console.error("Error real:", error);
     res.status(500).json({ message: "Error al obtener tus productos" });
@@ -544,6 +601,10 @@ export async function cambiarEstadoProducto(
       });
     }
 
+    if (await productoVendido(String(producto._id))) {
+      return res.status(400).json({ message: MENSAJE_PRODUCTO_VENDIDO });
+    }
+
     producto.activo = !producto.activo;
     await producto.save();
     res.json(producto);
@@ -566,6 +627,10 @@ export async function eliminarProducto(req: RequestConUsuario, res: Response) {
         message:
           "No puedes modificar este producto porque pertenece a otro vendedor",
       });
+    }
+
+    if (await productoVendido(String(producto._id))) {
+      return res.status(400).json({ message: MENSAJE_PRODUCTO_VENDIDO });
     }
 
     const filaEnPostgres = await clientePrisma.cola.findFirst({

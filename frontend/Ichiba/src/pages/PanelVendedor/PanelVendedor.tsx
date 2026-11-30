@@ -312,8 +312,18 @@ function PanelVendedor() {
   }
 
   const necesitaVerificar = !perfil.correoVerificado;
-  const productosActivos = misProductos.filter((p) => p.activo);
-  const productosInactivos = misProductos.filter((p) => !p.activo);
+  const productosActivos = misProductos.filter(
+    (p) => p.activo && !p.estadoVenta,
+  );
+  const productosInactivos = misProductos.filter(
+    (p) => !p.activo && !p.estadoVenta,
+  );
+  const productosEnEntrega = misProductos.filter(
+    (p) => p.estadoVenta === "en_proceso",
+  );
+  const productosVendidos = misProductos.filter(
+    (p) => p.estadoVenta === "vendido",
+  );
   const promocionalesActivos = misPromocionales.filter((p) => p.activo);
   const promocionalesInactivos = misPromocionales.filter((p) => !p.activo);
   const cuentaCancelada =
@@ -823,7 +833,15 @@ function PanelVendedor() {
             </p>
           </div>
         </Link>
-        {cuentaCancelada ? (
+        {producto.estadoVenta ? (
+          <span
+            className={`panel-vendedor__etiqueta-venta panel-vendedor__etiqueta-venta--${producto.estadoVenta}`}
+          >
+            {producto.estadoVenta === "vendido"
+              ? "Vendido · pago liberado"
+              : "En proceso de entrega"}
+          </span>
+        ) : cuentaCancelada ? (
           <p className="panel-vendedor__venta-nota">
             Desactivado por la cancelación de tu cuenta.
           </p>
@@ -1378,6 +1396,28 @@ function PanelVendedor() {
         ) : (
           <div className="panel-vendedor__lista-productos">
             {productosInactivos.map(renderProducto)}
+          </div>
+        )}
+
+        <h2>En proceso de entrega</h2>
+        {productosEnEntrega.length === 0 ? (
+          <p className="panel-vendedor__sin-productos">
+            No tienes ventas en proceso de entrega.
+          </p>
+        ) : (
+          <div className="panel-vendedor__lista-productos">
+            {productosEnEntrega.map(renderProducto)}
+          </div>
+        )}
+
+        <h2>Vendidos</h2>
+        {productosVendidos.length === 0 ? (
+          <p className="panel-vendedor__sin-productos">
+            Aún no tienes ventas completadas.
+          </p>
+        ) : (
+          <div className="panel-vendedor__lista-productos">
+            {productosVendidos.map(renderProducto)}
           </div>
         )}
       </div>

@@ -862,3 +862,22 @@
 .panel-vendedor__paypal--ok p {
   margin: 0;
 }
+
+.panel-vendedor__etiqueta-venta {
+  align-self: center;
+  padding: 0.35rem 0.75rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.panel-vendedor__etiqueta-venta--en_proceso {
+  background: #fff4e0;
+  color: #9a5b00;
+}
+
+.panel-vendedor__etiqueta-venta--vendido {
+  background: #e9f7ef;
+  color: #14683a;
+}
