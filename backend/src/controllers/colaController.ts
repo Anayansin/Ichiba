@@ -20,12 +20,12 @@ const LIMITE_FILAS_ACTIVAS = 3;
 
 const ESTADOS_EN_FILA = ["activa", "esperando_apertura"];
 
-const ESTADOS_OCUPANDO_FILA = [
-  ...ESTADOS_EN_FILA,
-  "esperando_confirmacion",
-  "pagada",
-  "reposo",
-];
+// Filas en las que el comprador sigue esperando turno: son las que se ven
+// en la burbuja y cuentan para el límite de 3.
+const ESTADOS_ESPERANDO_TURNO = [...ESTADOS_EN_FILA, "esperando_confirmacion"];
+
+// Incluye las ya pagadas, que siguen ocupando el producto hasta la entrega.
+const ESTADOS_OCUPANDO_FILA = [...ESTADOS_ESPERANDO_TURNO, "pagada", "reposo"];
 
 const MOTIVOS_CON_AVISO = [
   "vendido_a_otro",
@@ -101,7 +101,7 @@ export async function entrarEnFila(req: RequestConComprador, res: Response) {
     const filasActivasDelComprador = await clientePrisma.cola.count({
       where: {
         compradorId,
-        estado: { in: ESTADOS_OCUPANDO_FILA },
+        estado: { in: ESTADOS_ESPERANDO_TURNO },
       },
     });
 
@@ -153,7 +153,7 @@ export async function misFilas(req: RequestConComprador, res: Response) {
     await limpiarFilasHuerfanas(compradorId);
 
     const filas = await clientePrisma.cola.findMany({
-      where: { compradorId, estado: { in: ESTADOS_OCUPANDO_FILA } },
+      where: { compradorId, estado: { in: ESTADOS_ESPERANDO_TURNO } },
       orderBy: { posicion: "asc" },
     });
 

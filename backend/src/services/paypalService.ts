@@ -225,21 +225,42 @@ export async function capturarAutorizacionPaypal(
   const token = await obtenerAccessToken();
   const pagoComision = instruccionComisionPaypal(monto ?? 0);
 
-  const respuesta = await fetch(
-    `${apiBase}/v2/payments/authorizations/${authorizationId}/capture`,
-    {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
+  async function capturar(conComision: boolean) {
+    const respuesta = await fetch(
+      `${apiBase}/v2/payments/authorizations/${authorizationId}/capture`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(
+          conComision && pagoComision
+            ? { payment_instruction: pagoComision }
+            : {},
+        ),
       },
-      body: JSON.stringify(
-        pagoComision ? { payment_instruction: pagoComision } : {},
-      ),
-    },
-  );
+    );
+    return leerRespuesta(respuesta, "Capturar autorización (escrow)");
+  }
 
-  return leerRespuesta(respuesta, "Capturar autorización (escrow)");
+  try {
+    return await capturar(Boolean(pagoComision));
+  } catch (error) {
+    // Si la app de PayPal no tiene habilitada la comisión de plataforma, el
+    // pago se libera completo al vendedor y la comisión queda solo registrada.
+    const detalle = JSON.stringify((error as any)?.respuestaPaypal ?? "");
+    if (
+      !pagoComision ||
+      !/PLATFORM_FEES|PERMISSION_DENIED|NOT_AUTHORIZED/i.test(detalle)
+    ) {
+      throw error;
+    }
+    console.warn(
+      "[paypal] PayPal no aceptó la comisión de plataforma al capturar; se libera el pago sin ella. Usa PAYPAL_COMISION_MODO=registro mientras PayPal no la habilite.",
+    );
+    return capturar(false);
+  }
 }
 
 export async function anularAutorizacionPaypal(authorizationId: string) {
