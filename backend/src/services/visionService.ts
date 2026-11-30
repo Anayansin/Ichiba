@@ -321,8 +321,17 @@ export type VerificacionComprobante = {
     | "fecha";
 };
 
+// El OCR confunde letras y números parecidos (O/0, I/1, S/5, B/8); se
+// igualan en ambos lados para que un ID de PayPal leído de la imagen
+// coincida con el que escribió el comprador.
 function normalizarParaComparar(texto: string): string {
-  return texto.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  return texto
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, "")
+    .replace(/O/g, "0")
+    .replace(/[IL]/g, "1")
+    .replace(/S/g, "5")
+    .replace(/B/g, "8");
 }
 
 const MESES = [
@@ -338,6 +347,10 @@ const MESES = [
   "OCT",
   "NOV",
   "DIC",
+  "JAN",
+  "APR",
+  "AUG",
+  "DEC",
 ];
 
 function elTextoTieneFecha(texto: string): boolean {

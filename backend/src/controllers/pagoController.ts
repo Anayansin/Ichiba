@@ -76,6 +76,11 @@ import clientePrisma from "../configuracion/prisma.js";
 import { calcularReputacionVendedor } from "../services/reputacionService.js";
 import { comisionDeVenta } from "../services/comisionService.js";
 import {
+  MENSAJE_REFERENCIA_INVALIDA,
+  normalizarReferencia,
+  referenciaValida,
+} from "../utils/referenciaPago.js";
+import {
   PUNTOS_CANCELACION,
   purgarCuentaSiCorresponde,
 } from "../services/cancelacionCuentaService.js";
@@ -545,7 +550,7 @@ export async function registrarComprobante(
       });
     }
 
-    const referencia = String(req.body?.referencia ?? "").trim();
+    const referencia = normalizarReferencia(req.body?.referencia);
     const campoProhibido = campoConPalabrasProhibidas({ referencia });
     if (campoProhibido) {
       limpiarArchivo();
@@ -561,11 +566,18 @@ export async function registrarComprobante(
         .status(400)
         .json({ message: "Ingresa la palabra clave de 4 dígitos de tu compra" });
     }
-    if (!/^\d{6,8}$/.test(referencia)) {
+    if (!referenciaValida(referencia)) {
+      limpiarArchivo();
+      return res.status(400).json({ message: MENSAJE_REFERENCIA_INVALIDA });
+    }
+
+    const referenciaUsada = await clientePrisma.venta.findFirst({
+      where: { comprobanteReferencia: referencia },
+    });
+    if (referenciaUsada && Number(referenciaUsada.id) !== ventaId) {
       limpiarArchivo();
       return res.status(400).json({
-        message:
-          "El número de referencia debe ser numérico y tener entre 6 y 8 dígitos",
+        message: "Esa referencia ya se registró en otra compra. Revisa tu comprobante.",
       });
     }
     if (!(await validarDimensionesProducto(archivo.path))) {

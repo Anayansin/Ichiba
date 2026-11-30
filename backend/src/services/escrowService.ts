@@ -21,6 +21,11 @@ import { registrarAdeudo } from "./adeudoService.js";
 import type { CausaAdeudo } from "../models/Adeudo.js";
 import { publicarResumenAdmin } from "../graphql/suscripciones.js";
 import {
+  MENSAJE_REFERENCIA_INVALIDA,
+  normalizarReferencia,
+  referenciaValida,
+} from "../utils/referenciaPago.js";
+import {
   finDeBloquesDeAtencion,
   finDelSiguienteBloqueDeAtencion,
   formatearFechaHoraZonaCentro,
@@ -193,12 +198,9 @@ export async function registrarComprobanteDeVenta(
     };
   }
 
-  const referencia = datos.referencia.trim();
-  if (!/^\d{6,8}$/.test(referencia)) {
-    return {
-      error:
-        "El número de referencia debe ser numérico y tener entre 6 y 8 dígitos",
-    };
+  const referencia = normalizarReferencia(datos.referencia);
+  if (!referenciaValida(referencia)) {
+    return { error: MENSAJE_REFERENCIA_INVALIDA };
   }
 
   if (!datos.imagen) {

@@ -150,9 +150,9 @@ function PagoExitoso() {
     }
 
     const referenciaLimpia = referencia.trim();
-    if (!/^\d{6,8}$/.test(referenciaLimpia)) {
+    if (!/^([A-Z0-9]{17}|\d{6,8})$/.test(referenciaLimpia)) {
       setErrorComprobante(
-        "El número de referencia debe ser numérico y tener entre 6 y 8 dígitos",
+        "Escribe el ID de transacción de PayPal (17 letras y números) o un número de referencia de 6 a 8 dígitos",
       );
       return;
     }
@@ -276,8 +276,8 @@ function PagoExitoso() {
             >
               <h3>Registra tu comprobante de pago</h3>
               <p className="pago-exitoso__formulario-nota">
-                Ingresa la palabra clave, el número de referencia y una foto
-                del comprobante.
+                Ingresa la palabra clave, el ID de transacción de PayPal y una
+                captura del pago donde se vean ese ID, el monto y la fecha.
               </p>
 
               <label>
@@ -295,21 +295,25 @@ function PagoExitoso() {
               </label>
 
               <label>
-                Número de referencia
+                ID de transacción de PayPal
                 <input
                   type="text"
-                  inputMode="numeric"
-                  maxLength={8}
+                  autoCapitalize="characters"
+                  autoComplete="off"
+                  spellCheck={false}
+                  maxLength={17}
                   value={referencia}
                   onChange={(e) =>
-                    setReferencia(e.target.value.replace(/\D/g, ""))
+                    setReferencia(
+                      e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""),
+                    )
                   }
-                  placeholder="Ej. 12345678"
+                  placeholder="Ej. 8MC585209K746392H"
                 />
               </label>
 
               <label>
-                Fotografía del comprobante
+                Captura del pago
                 <input
                   type="file"
                   accept=".png,.jpg,.jpeg,image/png,image/jpeg"
