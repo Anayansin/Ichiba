@@ -19,6 +19,7 @@ import {
   contienePalabrasProhibidas,
   mensajePalabrasNoPermitidas,
 } from "../../configuracion/palabrasProhibidas";
+import ZonaSubirFotos from "../../components/ZonaSubirFotos/ZonaSubirFotos";
 import "./RegistrarProducto.css";
 
 const categorias = CATEGORIAS_PRODUCTO;
@@ -356,18 +357,14 @@ function RegistrarProducto() {
         </div>
 
         <div className="form-group">
-          <label>Imágenes del producto (máximo {MAX_IMAGENES})</label>
+          <label>Fotos</label>
 
-          <label className="registrar-producto-dropzone">
-            <input
-              type="file"
-              accept="image/png, image/jpeg"
-              multiple
-              onChange={handleSeleccionArchivos}
-              hidden
-            />
-             Haz clic para seleccionar imágenes
-          </label>
+          <ZonaSubirFotos
+            onSeleccion={handleSeleccionArchivos}
+            cantidad={archivos.length}
+            maximo={MAX_IMAGENES}
+            titulo="Sube las fotos de tu producto"
+          />
 
           {previews.length > 0 && (
             <div className="registrar-producto-preview">

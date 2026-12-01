@@ -1,0 +1,80 @@
+/* Clase doble: los formularios ya dan estilo a sus <label>. */
+.zona-fotos.zona-fotos {
+  display: flex;
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 0.5rem;
+  padding: 1.6rem 1rem;
+  border: 2px dashed #d90429;
+  border-radius: 14px;
+  background: #fff7f8;
+  color: #1a1a1a;
+  text-align: center;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.zona-fotos.zona-fotos:hover,
+.zona-fotos.zona-fotos:focus-within {
+  background: #fdebee;
+  border-style: solid;
+  box-shadow: 0 0 0 4px rgba(217, 4, 41, 0.12);
+}
+
+.zona-fotos__icono {
+  width: 42px;
+  height: 42px;
+  fill: none;
+  stroke: #d90429;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+
+.zona-fotos__titulo,
+.zona-fotos__detalle,
+.zona-fotos__boton {
+  display: block;
+}
+
+.zona-fotos__titulo {
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.zona-fotos__detalle {
+  font-size: 0.82rem;
+  color: #666;
+}
+
+.zona-fotos__boton {
+  margin-top: 0.45rem;
+  padding: 0.55rem 1.3rem;
+  border-radius: 999px;
+  background: #d90429;
+  color: #fff;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.zona-fotos:hover .zona-fotos__boton {
+  background: #b00322;
+}
+
+.zona-fotos.zona-fotos--llena {
+  border-color: #cdcdcd;
+  background: #f6f6f6;
+  cursor: default;
+  box-shadow: none;
+}
+
+.zona-fotos--llena .zona-fotos__icono {
+  stroke: #999;
+}

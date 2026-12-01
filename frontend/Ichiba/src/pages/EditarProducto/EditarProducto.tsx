@@ -23,6 +23,7 @@ import {
   contienePalabrasProhibidas,
   mensajePalabrasNoPermitidas,
 } from "../../configuracion/palabrasProhibidas";
+import ZonaSubirFotos from "../../components/ZonaSubirFotos/ZonaSubirFotos";
 import "./EditarProducto.css";
 
 const categorias = CATEGORIAS_PRODUCTO;
@@ -388,18 +389,12 @@ function EditarProducto() {
             ))}
           </div>
 
-          {totalImagenes < MAX_IMAGENES && (
-            <label className="editar-producto-dropzone">
-              <input
-                type="file"
-                accept="image/png, image/jpeg"
-                multiple
-                onChange={handleSeleccionArchivos}
-                hidden
-              />
-              Agregar más imágenes
-            </label>
-          )}
+          <ZonaSubirFotos
+            onSeleccion={handleSeleccionArchivos}
+            cantidad={totalImagenes}
+            maximo={MAX_IMAGENES}
+            titulo="Agrega más fotos"
+          />
         </div>
 
         <Boton
