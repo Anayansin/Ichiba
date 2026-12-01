@@ -59,6 +59,9 @@ export type EstadoFila = {
   avisoAtencion?: string | null;
   proximoBloque?: string | null;
   horarioActivo?: boolean;
+  // Otra persona ya pagó el producto.
+  vendido?: boolean;
+  compradoPorMi?: boolean;
 };
 
 export async function fetchEstadoDeMiFila(

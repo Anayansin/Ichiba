@@ -17,6 +17,7 @@ import {
   obtenerOrdenPaypal,
   obtenerCapturaPaypal,
   verificarFirmaWebhookPaypal,
+  anularAutorizacionPaypal,
 } from "../services/paypalService.js";
 
 type EstadoFondos = "retenido" | "en_proceso" | "liberado" | "reembolsado" | "cancelado";
@@ -40,7 +41,11 @@ async function estadoDeFondos(venta: {
     return "en_proceso";
   }
 }
-import { registrarVentaExitosa } from "../services/ventaService.js";
+import {
+  MENSAJE_PRODUCTO_YA_VENDIDO,
+  registrarVentaExitosa,
+  ventaVigenteDeProducto,
+} from "../services/ventaService.js";
 import { validarDimensionesProducto } from "../services/imagenProductoService.js";
 import { enviarCorreoPalabraClaveCompra } from "../services/emailService.js";
 import {
@@ -237,6 +242,10 @@ export async function crearOrden(req: RequestConComprador, res: Response) {
     const { productoId } = req.body;
     const compradorId = req.compradorId as string;
 
+    if (await ventaVigenteDeProducto(productoId)) {
+      return res.status(409).json({ message: MENSAJE_PRODUCTO_YA_VENDIDO });
+    }
+
     const problemaDeTurno = await asegurarTurnoDePago(productoId, compradorId);
     if (problemaDeTurno) {
       return res.status(403).json({ message: problemaDeTurno });
@@ -421,6 +430,26 @@ async function autorizarYRegistrarOrden(
   const producto = await buscarProducto(productoId);
   if (!producto) {
     return { ok: false, estado: 404, message: "Producto no encontrado" };
+  }
+
+  // Si otra persona terminó de pagar primero, se libera esta autorización
+  // para que al comprador no se le cobre nada.
+  const otraVenta = await ventaVigenteDeProducto(productoId);
+  if (otraVenta && String(otraVenta.paypalOrderId) !== orderId) {
+    try {
+      await anularAutorizacionPaypal(autorizacionPaypalId);
+    } catch (error) {
+      console.error(
+        `[paypal] No se pudo anular la autorización ${autorizacionPaypalId} de un producto ya vendido:`,
+        error,
+      );
+    }
+    return {
+      ok: false,
+      estado: 409,
+      message:
+        "Otra persona terminó de pagar este producto antes que tú. PayPal liberó tu pago: no se te hizo ningún cargo.",
+    };
   }
 
   const vendedorId = Number(producto.vendedorId);

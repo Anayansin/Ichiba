@@ -15,6 +15,10 @@ import {
   pausarHastaLaApertura,
 } from "../services/filaService.js";
 import { evaluarAtencionDelVendedor } from "../utils/validarHorario.js";
+import {
+  MENSAJE_PRODUCTO_YA_VENDIDO,
+  ventaVigenteDeProducto,
+} from "../services/ventaService.js";
 
 const LIMITE_FILAS_ACTIVAS = 3;
 
@@ -65,6 +69,15 @@ export async function entrarEnFila(req: RequestConComprador, res: Response) {
     const producto = await Producto.findById(productoId);
     if (!producto) {
       return res.status(404).json({ message: "Producto no encontrado" });
+    }
+
+    if (await ventaVigenteDeProducto(String(productoId))) {
+      return res.status(409).json({ message: MENSAJE_PRODUCTO_YA_VENDIDO });
+    }
+    if (!producto.activo) {
+      return res
+        .status(409)
+        .json({ message: "Este producto no está disponible por ahora." });
     }
 
     const horarios = await horariosDelVendedorDeProducto(productoId);
@@ -242,7 +255,12 @@ export async function estadoDeMiFila(req: RequestConComprador, res: Response) {
       new Date(),
       limitarTiempoPago(producto.tiempoLimitePago),
     );
+    const ventaVigente = await ventaVigenteDeProducto(productoId);
+    const compradoPorMi =
+      !!ventaVigente && String(ventaVigente.compradorId) === compradorId;
     const datosHorario = {
+      vendido: !!ventaVigente && !compradoPorMi,
+      compradoPorMi,
       horarioActivo: evaluacion.atendiendo,
       proximoBloque: evaluacion.siguienteApertura,
       avisoAtencion: evaluacion.avisoAtencion,

@@ -108,6 +108,17 @@ function ProductoCompleto() {
     return () => clearInterval(intervalo);
   }, [estadoFila?.puedePagar, estadoFila?.pagoExpiraEn]);
 
+  const vendidoAOtro = !!estadoFila?.vendido;
+
+  // En cuanto otra persona termina de pagar, se avisa y se saca de la ficha.
+  useEffect(() => {
+    if (!vendidoAOtro) return;
+    recargarFilas();
+    setEnlacePago("");
+    const salida = setTimeout(() => navigate("/inicio"), 8000);
+    return () => clearTimeout(salida);
+  }, [vendidoAOtro, recargarFilas, navigate]);
+
   async function handleEntrarFila() {
     const yaAceptoTerminos =
       localStorage.getItem("terminosAceptados") === "true";
@@ -208,16 +219,37 @@ function ProductoCompleto() {
   const esDueño = String(usuario?.id) === String(producto.vendedorId);
   const esAdmin = usuario?.tipo === "admin";
 
+  const avisoVendido = vendidoAOtro && !esDueño && (
+    <div className="producto-vendido" role="alertdialog" aria-modal="true">
+      <div className="producto-vendido__caja">
+        <h2>Este producto ya se vendió</h2>
+        <p>
+          Otra persona completó el pago de «{producto.nombre}». En unos
+          segundos te llevamos a ver más productos.
+        </p>
+        <button type="button" onClick={() => navigate("/inicio")}>
+          Ver más productos
+        </button>
+      </div>
+    </div>
+  );
+
   if (!producto.activo && !esDueño) {
     return (
-      <p className="producto-no-encontrado">
-        Este producto ya no está disponible
-      </p>
+      <>
+        <p className="producto-no-encontrado">
+          {vendidoAOtro
+            ? "Este producto ya se vendió"
+            : "Este producto ya no está disponible"}
+        </p>
+        {avisoVendido}
+      </>
     );
   }
 
   return (
     <div className="producto-completo">
+      {avisoVendido}
       <button
         className="producto-completo__volver"
         onClick={() => navigate(-1)}

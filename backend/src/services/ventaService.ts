@@ -7,6 +7,23 @@ import {
 } from "./escrowService.js";
 import { publicarResumenAdmin } from "../graphql/suscripciones.js";
 
+// Una venta en estos estados significa que el producto ya tiene comprador.
+export const ESTADOS_VENTA_VIGENTE = [
+  "pendiente_comprobante",
+  "pendiente_confirmacion",
+  "en_entrega",
+  "completada",
+];
+
+export async function ventaVigenteDeProducto(productoId: string) {
+  return clientePrisma.venta.findFirst({
+    where: { productoId, estado: { in: ESTADOS_VENTA_VIGENTE } },
+  });
+}
+
+export const MENSAJE_PRODUCTO_YA_VENDIDO =
+  "Este producto ya se vendió: otra persona completó el pago.";
+
 export type DatosVentaConfirmada = {
   productoId: string;
   compradorId: string;
@@ -56,9 +73,16 @@ export async function registrarVentaExitosa(
       data: { estado: "pagada" },
     });
 
+    // El producto ya tiene comprador: se cierra la fila de los demás y se
+    // les avisa que se vendió.
     await clientePrisma.cola.updateMany({
-      where: { productoId, estado: "activa" },
-      data: { estado: "esperando_confirmacion" },
+      where: {
+        productoId,
+        estado: {
+          in: ["activa", "esperando_apertura", "esperando_confirmacion"],
+        },
+      },
+      data: { estado: "finalizada", motivoCierre: "vendido_a_otro" },
     });
 
     await clientePrisma.usuario.update({
