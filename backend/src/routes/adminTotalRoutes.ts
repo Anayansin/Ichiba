@@ -14,6 +14,10 @@ import {
   actualizarQuejaAdmin,
   listarTodosLosReportesAdmin,
 } from "../services/adminTotalService.js";
+import {
+  cargarCatalogoDemo,
+  vendedoresParaCatalogo,
+} from "../services/catalogoDemoService.js";
 
 const router = Router();
 router.use(verificarToken, esAdmin);
@@ -150,6 +154,19 @@ router.get(
         pagina: Number(req.query.pagina),
       }),
     "Error al obtener los reportes",
+  ),
+);
+
+router.get(
+  "/catalogo-demo/vendedores",
+  responder(() => vendedoresParaCatalogo(), "Error al obtener los vendedores"),
+);
+
+router.post(
+  "/catalogo-demo",
+  responder(
+    (req) => cargarCatalogoDemo(Number(req.body?.vendedorId)),
+    "Error al publicar el catálogo",
   ),
 );
 

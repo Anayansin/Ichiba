@@ -461,3 +461,38 @@
     grid-template-columns: 1fr;
   }
 }
+
+.admin-t__catalogo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0 0 1.2rem;
+  padding: 0.9rem 1rem;
+  border: 1px dashed #d90429;
+  border-radius: 12px;
+  background: #fff7f8;
+}
+
+.admin-t__catalogo > div {
+  flex: 1 1 240px;
+}
+
+.admin-t__catalogo p {
+  margin: 0.2rem 0 0;
+  font-size: 0.85rem;
+  color: #555;
+}
+
+.admin-t__catalogo select {
+  padding: 0.5rem 0.6rem;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  max-width: 100%;
+}
+
+.admin-t__catalogo .admin-t__aviso,
+.admin-t__catalogo .admin-t__error {
+  flex-basis: 100%;
+  margin: 0;
+}

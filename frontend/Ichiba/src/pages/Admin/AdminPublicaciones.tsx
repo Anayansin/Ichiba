@@ -4,7 +4,10 @@ import { Link } from "react-router-dom";
 import {
   editarPublicacionAdmin,
   fetchPublicacionesAdmin,
+  fetchVendedoresCatalogo,
+  publicarCatalogoDemo,
   type Paginado,
+  type VendedorCatalogo,
   type PublicacionAdmin,
 } from "../../services/adminTotalService";
 import { URL_BACKEND } from "../../services/api";
@@ -178,6 +181,73 @@ function ModalEditarPublicacion({
   );
 }
 
+// Publica de una vez el catálogo de demostración (50 productos y 15
+// promocionales con fotos) en la cuenta de un vendedor.
+function CatalogoDemo({ onPublicado }: { onPublicado: () => void }) {
+  const [vendedores, setVendedores] = useState<VendedorCatalogo[]>([]);
+  const [vendedorId, setVendedorId] = useState("");
+  const [publicando, setPublicando] = useState(false);
+  const [mensaje, setMensaje] = useState("");
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    fetchVendedoresCatalogo()
+      .then(setVendedores)
+      .catch(() => setError("No se pudieron cargar los vendedores"));
+  }, []);
+
+  async function publicar(evento: FormEvent) {
+    evento.preventDefault();
+    if (!vendedorId) return;
+    setPublicando(true);
+    setMensaje("");
+    setError("");
+    try {
+      const r = await publicarCatalogoDemo(Number(vendedorId));
+      const omitidos = r.productosOmitidos + r.promocionalesOmitidos;
+      setMensaje(
+        `Se publicaron ${r.productosCreados} productos y ${r.promocionalesCreados} promocionales en la cuenta de ${r.vendedor}.` +
+          (omitidos ? ` ${omitidos} ya existían en esa cuenta y no se repitieron.` : ""),
+      );
+      onPublicado();
+    } catch (err) {
+      setError(mensajeDeError(err) || "No se pudo publicar el catálogo");
+    } finally {
+      setPublicando(false);
+    }
+  }
+
+  return (
+    <form className="admin-t__catalogo" onSubmit={publicar}>
+      <div>
+        <strong>Catálogo de demostración</strong>
+        <p>50 productos y 15 promocionales con fotos, en la cuenta que elijas.</p>
+      </div>
+      <select
+        value={vendedorId}
+        onChange={(e) => setVendedorId(e.target.value)}
+        aria-label="Vendedor para el catálogo"
+      >
+        <option value="">Elige un vendedor</option>
+        {vendedores.map((v) => (
+          <option key={v.id} value={v.id}>
+            {v.nombreCompleto} · {v.correo}
+          </option>
+        ))}
+      </select>
+      <button
+        type="submit"
+        className="admin-t__boton"
+        disabled={!vendedorId || publicando}
+      >
+        {publicando ? "Publicando..." : "Publicar catálogo"}
+      </button>
+      {mensaje && <p className="admin-t__aviso">{mensaje}</p>}
+      {error && <p className="admin-t__error">{error}</p>}
+    </form>
+  );
+}
+
 function AdminPublicaciones() {
   const [busqueda, setBusqueda] = useState("");
   const [filtros, setFiltros] = useState({
@@ -231,6 +301,8 @@ function AdminPublicaciones() {
   return (
     <div className="admin-t">
       <h2>Productos y promocionales</h2>
+
+      <CatalogoDemo onPublicado={() => setRecarga((n) => n + 1)} />
 
       <form className="admin-t__barra" onSubmit={buscar}>
         <input

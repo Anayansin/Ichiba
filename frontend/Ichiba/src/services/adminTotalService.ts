@@ -287,3 +287,29 @@ export async function enviarQueja(datos: {
   const response = await api.post("/quejas", datos);
   return response.data;
 }
+
+export type VendedorCatalogo = {
+  id: number;
+  nombreCompleto: string;
+  correo: string;
+};
+
+export type ResultadoCatalogoDemo = {
+  vendedor: string;
+  productosCreados: number;
+  promocionalesCreados: number;
+  productosOmitidos: number;
+  promocionalesOmitidos: number;
+};
+
+export async function fetchVendedoresCatalogo(): Promise<VendedorCatalogo[]> {
+  const response = await api.get("/admin/catalogo-demo/vendedores");
+  return response.data;
+}
+
+export async function publicarCatalogoDemo(
+  vendedorId: number,
+): Promise<ResultadoCatalogoDemo> {
+  const response = await api.post("/admin/catalogo-demo", { vendedorId });
+  return response.data;
+}
